@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K歌伴奏助手</title>
+<style>
+:root{
+  --bg:#12121a; --panel:#1c1c28; --panel2:#26263a; --text:#eee;
+  --muted:#9a9ab0; --accent:#6d4aff; --accent2:#8f6dff; --pink:#ff5c8a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Microsoft YaHei",system-ui,sans-serif;
+  min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--accent2)}
+header{padding:18px 22px 12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid #2a2a40}
+.logo{font-size:22px;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.searchbox{flex:1;min-width:220px;display:flex;gap:8px}
+.searchbox input{flex:1;background:var(--panel2);border:1px solid #3a3a55;border-radius:22px;
+  padding:10px 18px;color:var(--text);font-size:15px;outline:none}
+.searchbox input:focus{border-color:var(--accent)}
+.searchbox button{background:linear-gradient(90deg,var(--accent),var(--accent2));border:none;
+  border-radius:22px;padding:10px 24px;color:#fff;font-size:15px;cursor:pointer}
+.searchbox button:hover{filter:brightness(1.15)}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;border:1px solid #3a3a55;color:var(--muted);border-radius:18px;
+  padding:8px 16px;cursor:pointer;font-size:14px}
+.tabs button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+main{flex:1;display:grid;grid-template-columns:1fr 380px;gap:18px;padding:18px 22px;overflow:hidden;min-height:0}
+@media(max-width:900px){main{grid-template-columns:1fr;overflow:auto}}
+.list-panel{background:var(--panel);border-radius:14px;padding:14px;overflow-y:auto}
+.list-panel h2{font-size:16px;color:var(--muted);margin-bottom:10px;font-weight:600}
+.song{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .15s}
+.song:hover{background:var(--panel2)}
+.song.playing{background:rgba(109,74,255,.18);outline:1px solid var(--accent)}
+.song img{width:52px;height:52px;border-radius:8px;object-fit:cover;background:#333}
+.song .info{flex:1;min-width:0}
+.song .name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .artist{font-size:13px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .alias{font-size:12px;color:var(--pink)}
+.song .btns{display:flex;gap:6px}
+.icon-btn{background:transparent;border:none;font-size:17px;cursor:pointer;padding:4px 6px;border-radius:6px}
+.icon-btn:hover{background:#ffffff22}
+.icon-btn.faved{color:var(--pink)}
+.empty{color:var(--muted);text-align:center;padding:40px 0;font-size:14px}
+.side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.now-card{background:var(--panel);border-radius:14px;padding:16px;display:flex;gap:14px}
+.now-card img{width:70px;height:70px;border-radius:10px;object-fit:cover;background:#333}
+.now-card .n-info{flex:1;min-width:0}
+.now-card .n-name{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-card .n-artist{font-size:13px;color:var(--muted);margin-top:4px}
+.player{background:var(--panel);border-radius:14px;padding:14px 16px}
+.progress-row{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+#progressBar{flex:1;appearance:none;height:5px;border-radius:3px;background:#3a3a55;cursor:pointer}
+#progressBar::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:var(--accent2)}
+.controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
+.ctrl-btn{background:var(--panel2);border:none;color:var(--text);width:42px;height:42px;border-radius:50%;
+  font-size:18px;cursor:pointer;transition:.15s}
+.ctrl-btn:hover{background:var(--accent)}
+.ctrl-btn.main{width:56px;height:56px;font-size:22px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.time-display{min-width:40px;text-align:center}
+.tune-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.tune-box{background:var(--panel2);border-radius:10px;padding:10px}
+.tune-box label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+.tune-row{display:flex;align-items:center;gap:8px}
+.tune-row button{background:#3a3a55;border:none;color:#fff;width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:15px}
+.tune-row button:hover{background:var(--accent)}
+.tune-val{flex:1;text-align:center;font-size:14px;font-weight:700;color:var(--accent2)}
+.lyrics-card{flex:1;background:var(--panel);border-radius:14px;padding:14px;overflow:hidden;display:flex;flex-direction:column;min-height:160px}
+.lyrics-card h2{font-size:15px;color:var(--muted);margin-bottom:8px;font-weight:600}
+#lyricsBox{flex:1;overflow-y:auto;text-align:center;font-size:15px;line-height:2.2;scroll-behavior:smooth}
+#lyricsBox p{color:var(--muted);transition:.2s;margin:0}
+#lyricsBox p.cur{color:var(--accent2);font-weight:800;font-size:17px;transform:scale(1.05)}
+#settingsModal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:99}
+#settingsModal.show{display:flex}
+.modal{background:var(--panel);border-radius:14px;padding:22px;width:min(480px,92vw)}
+.modal h3{margin-bottom:12px}
+.modal p{font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.7}
+.modal input{width:100%;background:var(--panel2);border:1px solid #3a3a55;border-radius:8px;padding:9px 12px;color:var(--text);font-size:14px;margin-bottom:8px}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.modal button.primary{background:var(--accent);border:none;color:#fff;border-radius:8px;padding:9px 22px;cursor:pointer}
+.modal button.plain{background:var(--panel2);border:none;color:var(--text);border-radius:8px;padding:9px 22px;cursor:pointer}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;
+  padding:9px 20px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:100}
+#toast.show{opacity:1}
+footer{padding:8px 22px;font-size:12px;color:var(--muted);text-align:center;border-top:1px solid #2a2a40}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">🎤 K歌伴奏助手</span>
+  <div class="searchbox">
+    <input id="searchInput" placeholder="搜索歌曲 / 歌手，例如：周杰伦 伴奏" autofocus>
+    <button onclick="doSearch()">搜索</button>
+  </div>
+  <div class="tabs">
+    <button id="tabSearch" class="active" onclick="switchTab('search')">搜索结果</button>
+    <button id="tabFav" onclick="switchTab('fav')">我的收藏</button>
+  </div>
+  <button class="icon-btn" style="font-size:20px" title="设置" onclick="openSettings()">⚙️</button>
+</header>
+
+<main>
+  <section class="list-panel">
+    <h2 id="listTitle">搜索结果</h2>
+    <div id="songList"></div>
+  </section>
+
+  <aside class="side">
+    <div class="now-card">
+      <img id="nCover" src="" alt="">
+      <div class="n-info">
+        <div class="n-name" id="nName">未在播放</div>
+        <div class="n-artist" id="nArtist">选择一首歌开始吧</div>
+      </div>
+      <button class="icon-btn" id="favNowBtn" style="font-size:22px" onclick="toggleFavCurrent()">🤍</button>
+    </div>
+
+    <div class="player">
+      <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+      <div class="progress-row">
+        <span id="curTime">0:00</span>
+        <input type="range" id="progressBar" value="0" min="0" max="1000" oninput="onSeek(this)">
+        <span id="durTime">0:00</span>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn" onclick="skipSec(-10)" title="后退10秒">⏪</button>
+        <button class="ctrl-btn main" id="playBtn" onclick="togglePlay()" title="播放/暂停">▶</button>
+        <button class="ctrl-btn" onclick="skipSec(10)" title="前进10秒">⏩</button>
+        <button class="ctrl-btn" onclick="setVolumePrompt()" title="音量" style="width:auto;padding:0 12px;font-size:14px">🔊<span id="volTxt">80</span></button>
+        <button class="ctrl-btn" onclick="toggleMute()" title="静音" style="width:auto;padding:0 12px">🔇</button>
+      </div>
+      <div class="tune-grid">
+        <div class="tune-box">
+          <label>🎵 升降调（半音）</label>
+          <div class="tune-row">
+            <button onclick="changePitch(-1)">−</button>
+            <span class="tune-val" id="pitchVal">0</span>
+            <button onclick="changePitch(1)">＋</button>
+            <button onclick="resetPitch()" title="复位" style="width:auto;padding:0 8px;font-size:12px">复位</button>
+          </div>
+        </div>
+        <div class="tune-box">
+          <label>⏱ 播放速度</label>
+          <div class="tune-row">
+            <button onclick="changeRate(-0.1)">−</button>
+            <span class="tune-val" id="rateVal">1.0x</span>
+            <button onclick="changeRate(0.1)">＋</button>
+            <button onclick="resetRate()" title="复位" style="width:auto;padding:0 8px;font-size:12px">复位</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lyrics-card">
+      <h2>📖 歌词</h2>
+      <div id="lyricsBox"><p>暂无歌词</p></div>
+    </div>
+  </aside>
+</main>
+
+<footer>仅供个人学习与娱乐使用，请尊重音乐版权 · 由 <a href="#">GitHub Pages</a> 托管</footer>
+
+<div id="settingsModal">
+  <div class="modal">
+    <h3>⚙️ 设置</h3>
+    <p>伴奏搜索依赖网易云音乐 API 服务。默认使用免费公共 API，朋友打开链接即可直接使用，无需任何配置。</p>
+    <input id="apiInput" placeholder="API 基础地址（如 https://neteasecloudmusicapi.zhaozhi.cn）">
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);margin:10px 0">
+      <input type="checkbox" id="mockToggle" style="width:16px;height:16px;flex:none">
+      使用离线模拟库（无需 API，内置 20 首示例伴奏用于体验全部功能）
+    </label>
+    <p style="font-size:12px">搜索技巧：在关键词后加「伴奏」「instrumental」更容易找到无人声版本。</p>
+    <div class="row">
+      <button class="plain" onclick="closeSettings()">取消</button>
+      <button class="primary" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ================= 配置与存储 ================= */
+const LS_API='kge_api_base', LS_MOCK='kge_mock', LS_FAV='kge_favorites';
+let apiBase = localStorage.getItem(LS_API) || 'https://neteasecloudmusicapi.zhaozhi.cn';
+let mockMode = localStorage.getItem(LS_MOCK) !== 'false';
+let favs = JSON.parse(localStorage.getItem(LS_FAV) || '[]');
+let currentTab='search', searchResults=[], currentSong=null, lrcLines=[];
+
+const $=id=>document.getElementById(id);
+const audio=$('audio');
+
+/* ================= 工具 ================= */
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+function fmt(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+
+/* ================= 离线模拟伴奏库（无 API 时也能体验） ================= */
+const MOCK_SONGS = [
+  {id:1001,name:'孤勇者（伴奏）',artists:[{name:'唐汉霄'}],picUrl:'',alias:'伴奏'},
+  {id:1002,name:'晴天（伴奏）',artists:[{name:'周杰伦'}],picUrl:'',alias:'伴奏'},
+  {id:1003,name:'简单爱（伴奏）',artists:[{name:'周杰伦'}],picUrl:'',alias:'伴奏'},
+  {id:1004,name:'夜曲（伴奏）',artists:[{name:'周杰伦'}],picUrl:'',alias:'伴奏'},
+  {id:1005,name:'稻香（伴奏）',artists:[{name:'周杰伦'}],picUrl:'',alias:'伴奏'},
+  {id:1006,name:'起风了（伴奏）',artists:[{name:'买辣药 / 刘珂矣'}],picUrl:'',alias:'伴奏'},
+  {id:1007,name:'说散就散（伴奏）',artists:[{name:'大张伟 / 单依纯'}],picUrl:'',alias:'伴奏'},
+  {id:1008,name:'告白气球（伴奏）',artists:[{name:'周杰伦'}],picUrl:'',alias:'伴奏'},
+  {id:1009,name:'七里香（伴奏）',artists:[{name:'周杰伦'}],picUrl:'',alias:'伴奏'},
+  {id:1010,name:'青花瓷（伴奏）',artists:[{name:'周杰伦'}],picUrl:'',alias:'伴奏'},
+  {id:1011,name:'天空之城（伴奏）',artists:[{name:'久石让'}],picUrl:'',alias:'伴奏'},
+  {id:1012,name:'千本桜（伴奏）',artists:[{name:'黑うさP'}],picUrl:'',alias:'伴奏'},
+  {id:1013,name:'光年之外（伴奏）',artists:[{name:'G.E.M.邓紫棋'}],picUrl:'',alias:'伴奏'},
+  {id:1014,name:'倒数（伴奏）',artists:[{name:'G.E.M.邓紫棋'}],picUrl:'',alias:'伴奏'},
+  {id:1015,name:'平凡之路（伴奏）',artists:[{name:'朴树'}],picUrl:'',alias:'伴奏'},
+  {id:1016,name:'那些年（伴奏）',artists:[{name:'胡夏'}],picUrl:'',alias:'伴奏'},
+  {id:1017,name:'小幸运（伴奏）',artists:[{name:'田馥甄'}],picUrl:'',alias:'伴奏'},
+  {id:1018,name:'红色高跟鞋（伴奏）',artists:[{name:'蔡健雅'}],picUrl:'',alias:'伴奏'},
+  {id:1019,name:'小苹果（伴奏）',artists:[{name:'筷子兄弟'}],picUrl:'',alias:'伴奏'},
+  {id:1020,name:'学猫叫（伴奏）',artists:[{name:'肖战'}],picUrl:'',alias:'伴奏'}
+];
+const MOCK_LYRICS = {
+  1001:'[00:00.00]孤勇者（伴奏）[00:10.00]谁不曾年少轻狂[00:20.00]在梦里闯荡[00:30.00]愿得一人心[00:40.00]白首不相离',
+  1002:'[00:00.00]晴天（伴奏）[00:15.00]你说你喜欢晴天[00:25.00]那我就陪你看天空[00:35.00]直到云散',
+  1003:'[00:00.00]简单爱（伴奏）[00:12.00]如果你能陪我[00:22.00]走过每个季节',
+  1004:'[00:00.00]夜曲（伴奏）[00:08.00]月光洒在窗台[00:18.00]钢琴声渐渐响起',
+  1005:'[00:00.00]稻香（伴奏）[00:10.00]听稻花香[00:20.00]说丰收的年景',
+  1006:'[00:00.00]起风了（伴奏）[00:12.00]你的笑容[00:22.00]像阳光一样温暖',
+  1007:'[00:00.00]说散就散（伴奏）[00:15.00]说好不哭[00:25.00]却还是红了眼眶',
+  1008:'[00:00.00]告白气球（伴奏）[00:10.00]我像一阵风[00:20.00]不经意吹过你的街',
+  1009:'[00:00.00]七里香（伴奏）[00:08.00]寻一处香格里拉[00:18.00]与你共度年华',
+  1010:'[00:00.00]青花瓷（伴奏）[00:12.00]烟雨蒙蒙[00:22.00]你在江南我在北方',
+  1011:'[00:00.00]天空之城（伴奏）[00:20.00]纯音乐[00:40.00]无歌词',
+  1012:'[00:00.00]千本桜（伴奏）[00:15.00]快节奏伴奏[00:30.00]无歌词',
+  1013:'[00:00.00]光年之外（伴奏）[00:10.00]光年之外[00:20.00]无歌词',
+  1014:'[00:00.00]倒数（伴奏）[00:08.00]三二一[00:18.00]倒计时开始',
+  1015:'[00:00.00]平凡之路（伴奏）[00:15.00]我曾经历风雨[00:30.00]平凡之路',
+  1016:'[00:00.00]那些年（伴奏）[00:10.00]那些年我们一起追的女孩[00:20.00]无歌词',
+  1017:'[00:00.00]小幸运（伴奏）[00:12.00]我们都曾经[00:22.00]错过一个人',
+  1018:'[00:00.00]红色高跟鞋（伴奏）[00:08.00]节奏感强[00:18.00]适合练歌',
+  1019:'[00:00.00]小苹果（伴奏）[00:10.00]你是我的小苹果[00:20.00]欢快节奏',
+  1020:'[00:00.00]学猫叫（伴奏）[00:15.00]喵喵喵[00:25.00]可爱风格'
+};
+const MOCK_URLS = {
+  1001:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+  1002:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+  1003:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+  1004:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
+  1005:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
+  1006:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
+  1007:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3',
+  1008:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
+  1009:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3',
+  1010:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3',
+  1011:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-11.mp3',
+  1012:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-12.mp3',
+  1013:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-13.mp3',
+  1014:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-14.mp3',
+  1015:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3',
+  1016:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-16.mp3',
+  1017:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3',
+  1018:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-18.mp3',
+  1019:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-19.mp3',
+  1020:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-20.mp3'
+};
+function mockSearch(kw){
+  const k=kw.toLowerCase();
+  return MOCK_SONGS.filter(s=>s.name.toLowerCase().includes(k)||s.artists.some(a=>a.name.toLowerCase().includes(k)));
+}
+async function mockApi(path,params){
+  await new Promise(r=>setTimeout(r,300));
+  if(path==='/search') return {result:{songs:mockSearch(params.keywords||')}};
+  if(path==='/song/url'){const id=+params.id;return {data:[{url:MOCK_URLS[id]||null}]}};
+  if(path==='/lyric'){const id=+params.id;return {lrc:{lyric:MOCK_LYRICS[id]||'[00:00.00]暂无歌词'}}};
+  return {};
+}
+
+/* ================= API 调用（支持 CORS，自动降级到模拟库） ================= */
+async function api(path,params){
+  if(mockMode) return mockApi(path,params);
+  const qs=params?('?'+new URLSearchParams(params)):'';
+  try{
+    const r=await fetch(apiBase+path+qs,{mode:'cors',credentials:'omit'});
+    if(!r.ok) throw new Error('HTTP '+r.status+' ('+r.statusText+')');
+    const j=await r.json();
+    if(j.code!==200) throw new Error('接口返回 code='+j.code+(j.msg?' — '+j.msg:''));
+    return j;
+  }catch(e){
+    if(!mockMode){
+      mockMode=true;localStorage.setItem(LS_MOCK,'true');
+      toast('线上 API 不可用，已自动切换到离线模拟库');
+      return mockApi(path,params);
+    }
+    if(e.name==='TypeError'||e.message.includes('Failed to fetch'))
+      throw new Error('无法连接到 API 地址：'+apiBase+'（请在 ⚙️ 设置里填写正确地址）');
+    throw e;
+  }
+}
+
+/* ================= 搜索 ================= */
+async function doSearch(){
+  const kw=$('searchInput').value.trim();
+  if(!kw) return toast('请输入关键词');
+  $('listTitle').textContent='搜索中…';
+  try{
+    const j=await api('/search',{keywords:kw,type:1,limit:30});
+    searchResults=j.result.songs||[];
+    switchTab('search');
+  }catch(e){
+    $('listTitle').textContent='搜索结果';
+    renderList([]);
+    toast('搜索失败：'+e.message);
+  }
+}
+$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+
+function switchTab(t){
+  currentTab=t;
+  $('tabSearch').classList.toggle('active',t==='search');
+  $('tabFav').classList.toggle('active',t==='fav');
+  if(t==='search'){$('listTitle').textContent='搜索结果';renderList(searchResults);}
+  else{$('listTitle').textContent='我的收藏 ('+favs.length+')';renderList(favs);}
+}
+
+function renderList(list){
+  const box=$('songList');box.innerHTML='';
+  if(!list.length){box.innerHTML='<div class="empty">这里空空如也~</div>';return;}
+  list.forEach((s,i)=>{
+    const div=document.createElement('div');
+    div.className='song'+(currentSong&&currentSong.id===s.id?' playing':'');
+    const isFav=favs.some(f=>f.id===s.id);
+    div.innerHTML=`
+      <img src="${s.picUrl||''}" onerror="this.style.visibility='hidden'">
+      <div class="info">
+        <div class="name">${s.name}${/(伴奏|inst\.?|instrumental)/i.test(s.name)?'<span class="alias"> 🎤伴奏</span>':''}</div>
+        <div class="artist">${(s.artists||s.singer||[]).map(a=>a.name).join('/')}</div>
+      </div>
+      <div class="btns">
+        <button class="icon-btn ${isFav?'faved':''}" title="收藏" onclick="event.stopPropagation();toggleFav(${i},this)">🤍</button>
+      </div>`;
+    div.onclick=()=>playSong(list[i]);
+    box.appendChild(div);
+  });
+}
+
+/* ================= 收藏 ================= */
+function toggleFav(i,btn){
+  const list=currentTab==='search'?searchResults:favs;
+  const s=list[i];
+  const idx=favs.findIndex(f=>f.id===s.id);
+  if(idx>=0){favs.splice(idx,1);toast('已取消收藏');}
+  else{favs.push(s);toast('❤️ 已收藏');}
+  localStorage.setItem(LS_FAV,JSON.stringify(favs));
+  if(currentTab==='fav') renderList(favs); else btn.classList.toggle('faved');
+  updateFavNowBtn();
+}
+function toggleFavCurrent(){
+  if(!currentSong)return;
+  const idx=favs.findIndex(f=>f.id===currentSong.id);
+  if(idx>=0){favs.splice(idx,1);toast('已取消收藏');}else{favs.push(currentSong);toast('❤️ 已收藏');}
+  localStorage.setItem(LS_FAV,JSON.stringify(favs));
+  updateFavNowBtn();renderList(currentTab==='search'?searchResults:favs);
+}
+function updateFavNowBtn(){
+  const b=$('favNowBtn');
+  b.textContent=(!currentSong||!favs.some(f=>f.id===currentSong.id))?'🤍':'❤️';
+  b.classList.toggle('faved',!!currentSong&&favs.some(f=>f.id===currentSong.id));
+}
+
+/* ================= 播放 ================= */
+async function playSong(s){
+  currentSong=s;renderList(currentTab==='search'?searchResults:favs);
+  $('nName').textContent=s.name;
+  $('nArtist').textContent=(s.artists||s.singer||[]).map(a=>a.name).join('/');
+  $('nCover').src=s.picUrl||'';
+  updateFavNowBtn();
+  $('lyricsBox').innerHTML='<p>歌词加载中…</p>';
+  try{
+    const j=await api('/song/url',{id:s.id});
+    const u=j.data&&j.data[0]&&j.data[0].url;
+    if(!u) throw new Error('无可用音源（可能是版权限制，试试其他版本）');
+    audio.src=u;audio.play();
+    $('playBtn').textContent='⏸';
+  }catch(e){toast('播放失败：'+e.message);}
+  loadLyrics(s.id);
+}
+function togglePlay(){
+  if(!audio.src) return toast('先选一首歌~');
+  if(audio.paused){audio.play();$('playBtn').textContent='⏸';}
+  else{audio.pause();$('playBtn').textContent='▶';}
+}
+audio.onended=()=>{$('playBtn').textContent='▶';};
+function skipSec(d){if(audio.src)audio.currentTime=Math.max(0,audio.currentTime+d);}
+audio.onvolumechange=()=>$('volTxt').textContent=Math.round(audio.volume*100);
+audio.volume=0.8;
+function setVolumePrompt(){const v=prompt('音量 0-100',Math.round(audio.volume*100));if(v!==null){audio.volume=Math.min(100,Math.max(0,+v))/100;}}
+function toggleMute(){audio.muted=!audio.muted;toast(audio.muted?'已静音':'已解除静音');}
+function onSeek(el){if(audio.duration)audio.currentTime=el.value/1000*audio.duration;}
+
+/* ================= 音调 / 速度 ================= */
+let pitchSemi=0;
+function applyPitch(){
+  if(pitchSemi===0){
+    audio.playbackRate=parseFloat($('rateVal').textContent)||1;
+    audio.preservesPitch=true;
+  }else{
+    audio.playbackRate=(parseFloat($('rateVal').textContent)||1)*Math.pow(2,pitchSemi/12);
+    audio.preservesPitch=false;
+  }
+  $('pitchVal').textContent=(pitchSemi>0?'+':'')+pitchSemi;
+}
+function changePitch(d){pitchSemi=Math.min(12,Math.max(-12,pitchSemi+d));applyPitch();toast(pitchSemi>0?'升':'降'+Math.abs(pitchSemi)+'个半音');}
+function resetPitch(){pitchSemi=0;applyPitch();toast('音调复位');}
+function changeRate(d){
+  let r=(parseFloat($('rateVal').textContent)||1)+d;
+  r=Math.min(2,Math.max(0.5,r));
+  $('rateVal').textContent=r.toFixed(1)+'x';
+  applyPitch();
+}
+function resetRate(){$('rateVal').textContent='1.0x';applyPitch();toast('速度复位');}
+
+/* ================= 歌词 ================= */
+async function loadLyrics(id){
+  lrcLines=[];
+  try{
+    const j=await api('/lyric',{id});
+    const raw=j.lrc&&j.lrc.lyric||'';
+    lrcLines=parseLrc(raw);
+  }catch(e){}
+  drawLyrics(-1);
+}
+function parseLrc(txt){
+  const out=[];
+  txt.split('\n').forEach(line=>{
+    const m=line.match(/^\[(\d+):(\d+(?:\.\d+)?)\]/g);
+    if(!m)return;
+    const text=line.replace(/^\[[^\]]*\]+/g,'').trim();
+    if(!text)return;
+    m.forEach(tag=>{
+      const t=tag.match(/\[(\d+):(\d+(?:\.\d+)?)\]/);
+      out.push({time:+t[1]*60+ +t[2],text});
+    });
+  });
+  return out.sort((a,b)=>a.time-b.time);
+}
+function drawLyrics(curIdx){
+  const box=$('lyricsBox');
+  if(!lrcLines.length){box.innerHTML='<p>暂无歌词</p>';return;}
+  box.innerHTML=lrcLines.map((l,i)=>`<p class="${i===curIdx?'cur':''}" data-i="${i}">${l.text}</p>`).join('');
+}
+function syncLyrics(){
+  if(!lrcLines.length)return;
+  let idx=-1;
+  for(let i=0;i<lrcLines.length;i++){if(audio.currentTime>=lrcLines[i].time)idx=i;else break;}
+  if(idx<0)return;
+  const box=$('lyricsBox');
+  const prev=box.querySelector('p.cur');
+  if(prev&&+prev.dataset.i===idx)return;
+  if(prev)prev.classList.remove('cur');
+  const el=box.querySelector(`p[data-i="${idx}"]`);
+  if(el){el.classList.add('cur');el.scrollIntoView({block:'center'});}
+}
+audio.addEventListener('timeupdate',()=>{
+  $('curTime').textContent=fmt(audio.currentTime);
+  $('durTime').textContent=fmt(audio.duration);
+  if(audio.duration)$('progressBar').value=audio.currentTime/audio.duration*1000;
+  syncLyrics();
+});
+
+/* ================= 设置 ================= */
+function openSettings(){$('apiInput').value=apiBase;$('mockToggle').checked=mockMode;$('settingsModal').classList.add('show');}
+function closeSettings(){$('settingsModal').classList.remove('show');}
+function saveSettings(){
+  let v=$('apiInput').value.trim().replace(/\/+$/,'');
+  if(v&&!/^https?:\/\//.test(v)) v='http://'+v;
+  if(!v){toast('地址不能为空');return;}
+  apiBase=v;localStorage.setItem(LS_API,v);
+  mockMode=$('mockToggle').checked;localStorage.setItem(LS_MOCK,mockMode?'true':'false');
+  closeSettings();toast('✅ 已保存');
+}
+$('settingsModal').addEventListener('click',e=>{if(e.target.id==='settingsModal')closeSettings();});
+
+/* ================= 启动 ================= */
+switchTab('search');
+renderList([]);
+</script>
+</body>
+</html>
